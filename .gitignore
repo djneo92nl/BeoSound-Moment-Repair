@@ -1,0 +1,19 @@
+# B&O's firmware and APKs, and files pulled from the tablet (not ours to publish)
+/bin/
+/bin.zip
+/device/
+# Third-party tools (apktool jar)
+/tools/
+# Build output and the sideload signing key
+/nexus7/work-*/
+/nexus7/out/
+/nexus7/*.keystore
+# Logs from the tablet
+*.log
+.DS_Store
+# Backups from the tablet (speaker pairing)
+/backups/
+# B&O code and private material: stays local
+/DeviceInfoUtil_patched.smali
+/REPORT.pdf
+/screenshots/moment-camera-test.png

@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reviving a dead BeoSound Moment</title>
+<meta name="description" content="A community repair guide for the Android-based Bang &amp; Olufsen BeoSound Moment tablet (Jukebox): why it dies after a flat battery, and three ways to bring it back.">
+<style>
+  :root{
+    --bg:#0f1012; --panel:#17191c; --panel-2:#1d2024; --border:#2a2e34;
+    --ink:#e8eaed; --ink-dim:#a9b0b8; --ink-faint:#747c85;
+    --accent:#c8a15a;            /* B&O-ish warm brass */
+    --accent-ink:#f0d9a8;
+    --link:#79b8ff;
+    --code-bg:#0b0c0e; --code-ink:#d6dbe1;
+    --danger:#ff6b6b; --danger-bg:#2a1718; --danger-border:#5a2b2d;
+    --warn:#ffcf6b; --warn-bg:#2a2418; --warn-border:#5a4d2b;
+    --ok:#7fd99a; --ok-bg:#15241b; --ok-border:#2d5a3c;
+    --note-bg:#161d24; --note-border:#2b4256;
+    --radius:10px;
+    --maxw:1180px;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,"Liberation Mono",monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  @media (prefers-color-scheme: light){
+    :root:not([data-theme="dark"]){
+      --bg:#f6f5f2; --panel:#ffffff; --panel-2:#faf9f6; --border:#e2ddd3;
+      --ink:#1c1e20; --ink-dim:#51565c; --ink-faint:#878d94;
+      --accent:#9a7420; --accent-ink:#6d4f12;
+      --link:#1a5fb4;
+      --code-bg:#1c1f23; --code-ink:#e6e9ed;
+      --danger:#b3261e; --danger-bg:#fbeceb; --danger-border:#e9c3c0;
+      --warn:#8a6400; --warn-bg:#fdf6e3; --warn-border:#ecdcae;
+      --ok:#1f7a42; --ok-bg:#eaf6ee; --ok-border:#c0e2cc;
+      --note-bg:#eef4fa; --note-border:#c6dcef;
+    }
+  }
+  :root[data-theme="dark"]{ color-scheme:dark; }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:var(--sans); font-size:16px; line-height:1.65;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--link); text-decoration:none}
+  a:hover{text-decoration:underline}
+
+  /* ---- hero ---- */
+  header.hero{
+    border-bottom:1px solid var(--border);
+    background:
+      radial-gradient(900px 320px at 78% -40%, rgba(200,161,90,.14), transparent 70%),
+      linear-gradient(180deg, var(--panel) 0%, var(--bg) 100%);
+  }
+  .hero-inner{max-width:var(--maxw); margin:0 auto; padding:48px 24px 40px}
+  .eyebrow{
+    font-size:12px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--accent); font-weight:600; margin:0 0 14px;
+    display:flex; align-items:center; gap:10px; flex-wrap:wrap;
+  }
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+  h1{font-size:clamp(28px,5vw,46px); line-height:1.08; margin:0 0 16px; letter-spacing:-.02em}
+  .lede{font-size:clamp(16px,2.2vw,19px); color:var(--ink-dim); max-width:62ch; margin:0 0 22px}
+  .hero-meta{display:flex; gap:10px; flex-wrap:wrap; font-size:13px; color:var(--ink-faint)}
+  .chip{
+    border:1px solid var(--border); background:var(--panel-2);
+    padding:5px 11px; border-radius:999px; color:var(--ink-dim); font-size:13px;
+  }
+  .chip b{color:var(--ink); font-weight:600}
+
+  /* ---- layout ---- */
+  .wrap{max-width:var(--maxw); margin:0 auto; padding:0 24px; display:grid;
+        grid-template-columns:240px minmax(0,1fr); gap:40px; align-items:start}
+  nav.toc{position:sticky; top:0; align-self:start; padding:32px 0 48px; max-height:100vh; overflow:auto}
+  nav.toc .toc-title{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--ink-faint); margin:0 0 10px; font-weight:700}
+  nav.toc ol{list-style:none; margin:0; padding:0; counter-reset:toc}
+  nav.toc li{margin:0}
+  nav.toc a{
+    display:block; padding:5px 10px; border-radius:7px; color:var(--ink-dim);
+    font-size:13.5px; border-left:2px solid transparent;
+  }
+  nav.toc a:hover{color:var(--ink); background:var(--panel-2); text-decoration:none}
+  nav.toc a.active{color:var(--accent-ink); border-left-color:var(--accent); background:var(--panel-2)}
+
+  main{padding:32px 0 80px; min-width:0}
+  section{margin:0 0 44px; scroll-margin-top:20px}
+  section > h2{
+    font-size:clamp(20px,3vw,27px); margin:0 0 6px; letter-spacing:-.01em;
+    display:flex; align-items:baseline; gap:12px;
+  }
+  .sec-num{color:var(--accent); font-variant-numeric:tabular-nums; font-size:.8em; font-weight:700}
+  .sec-sub{color:var(--ink-faint); font-size:14px; margin:0 0 18px}
+  h3{font-size:18px; margin:26px 0 8px}
+  h4{font-size:15px; margin:18px 0 6px; color:var(--ink-dim); text-transform:uppercase; letter-spacing:.04em}
+  p{margin:0 0 14px}
+  ul,ol.steps{margin:0 0 14px; padding-left:22px}
+  li{margin:4px 0}
+  code{font-family:var(--mono); font-size:.87em; background:var(--panel-2); border:1px solid var(--border); padding:1px 5px; border-radius:5px}
+  pre{
+    background:var(--code-bg); color:var(--code-ink); border:1px solid var(--border);
+    border-radius:var(--radius); padding:14px 16px; overflow:auto; margin:0 0 16px;
+    font-family:var(--mono); font-size:13px; line-height:1.6;
+  }
+  pre code{background:none; border:none; padding:0; font-size:inherit; color:inherit}
+  .cmt{color:var(--ink-faint)}
+
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:20px 22px; margin:0 0 18px}
+
+  /* callouts */
+  .call{border:1px solid var(--border); border-left-width:3px; border-radius:8px; padding:13px 16px; margin:0 0 16px; font-size:14.5px}
+  .call p:last-child{margin-bottom:0}
+  .call .k{font-weight:700; font-size:12px; letter-spacing:.06em; text-transform:uppercase; display:block; margin-bottom:4px}
+  .call.danger{background:var(--danger-bg); border-color:var(--danger-border); border-left-color:var(--danger)}
+  .call.danger .k{color:var(--danger)}
+  .call.warn{background:var(--warn-bg); border-color:var(--warn-border); border-left-color:var(--warn)}
+  .call.warn .k{color:var(--warn)}
+  .call.ok{background:var(--ok-bg); border-color:var(--ok-border); border-left-color:var(--ok)}
+  .call.ok .k{color:var(--ok)}
+  .call.note{background:var(--note-bg); border-color:var(--note-border); border-left-color:var(--link)}
+  .call.note .k{color:var(--link)}
+
+  /* path cards */
+  .paths{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:14px; margin:0 0 8px}
+  .pathcard{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:16px 18px; display:flex; flex-direction:column}
+  .pathcard .lvl{font-size:11px; letter-spacing:.08em; text-transform:uppercase; font-weight:700; margin-bottom:8px}
+  .lvl.easy{color:var(--ok)} .lvl.med{color:var(--warn)} .lvl.hard{color:var(--danger)}
+  .pathcard h4{color:var(--ink); text-transform:none; letter-spacing:0; font-size:16px; margin:0 0 6px}
+  .pathcard p{font-size:14px; color:var(--ink-dim); margin:0 0 12px}
+  .pathcard a.go{margin-top:auto; font-size:14px; font-weight:600}
+
+  table{width:100%; border-collapse:collapse; margin:0 0 16px; font-size:14px}
+  th,td{text-align:left; padding:8px 11px; border-bottom:1px solid var(--border); vertical-align:top}
+  th{color:var(--ink-faint); font-weight:600; font-size:12px; letter-spacing:.04em; text-transform:uppercase}
+  td code{font-size:.85em}
+  tbody tr:hover{background:var(--panel-2)}
+  .tag{font-size:11px; font-weight:700; padding:2px 7px; border-radius:5px; white-space:nowrap}
+  .tag.v{color:var(--ok); background:var(--ok-bg); border:1px solid var(--ok-border)}
+  .tag.t{color:var(--warn); background:var(--warn-bg); border:1px solid var(--warn-border)}
+  .tag.x{color:var(--danger); background:var(--danger-bg); border:1px solid var(--danger-border)}
+
+  details{border:1px solid var(--border); border-radius:8px; padding:0 16px; margin:0 0 12px; background:var(--panel)}
+  details[open]{padding-bottom:10px}
+  summary{cursor:pointer; padding:12px 0; font-weight:600; list-style:none}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"▸"; color:var(--accent); margin-right:10px; display:inline-block; transition:transform .15s}
+  details[open] summary::before{transform:rotate(90deg)}
+
+  footer{border-top:1px solid var(--border); background:var(--panel)}
+  footer .wrap2{max-width:var(--maxw); margin:0 auto; padding:30px 24px; color:var(--ink-faint); font-size:13.5px; display:grid; gap:4px}
+  footer a{color:var(--ink-dim)}
+
+  .theme-btn{
+    position:fixed; bottom:18px; right:18px; z-index:20;
+    background:var(--panel); border:1px solid var(--border); color:var(--ink-dim);
+    width:42px; height:42px; border-radius:50%; cursor:pointer; font-size:18px;
+    display:grid; place-items:center; box-shadow:0 4px 14px rgba(0,0,0,.25);
+  }
+  .theme-btn:hover{color:var(--ink); border-color:var(--accent)}
+
+  .kbd{font-family:var(--mono); font-size:.8em; border:1px solid var(--border); border-bottom-width:2px; border-radius:5px; padding:1px 5px; background:var(--panel-2)}
+
+  @media (max-width:860px){
+    .wrap{grid-template-columns:1fr; gap:0}
+    nav.toc{position:static; max-height:none; padding:20px 0 4px; border-bottom:1px solid var(--border); margin-bottom:12px}
+    nav.toc ol{columns:2; column-gap:14px}
+    main{padding-top:20px}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow"><span class="dot"></span> Community repair guide &middot; unofficial</p>
+    <h1>Bringing a dead BeoSound&nbsp;Moment back to life</h1>
+    <p class="lede">
+      The Moment's Android tablet (the "Jukebox") bricks itself after the battery runs flat &mdash; a logo,
+      then an endless flicker. It is almost always a software fault, not dead hardware. Here is why it happens
+      and three ways in, written for people who are comfortable with <code>adb</code>, <code>fastboot</code> and a soldering-free afternoon.
+    </p>
+    <div class="hero-meta">
+      <span class="chip"><b>Device</b> BeoSound Moment Jukebox tablet</span>
+      <span class="chip"><b>Platform</b> Android 4.1.2 &middot; Tegra&nbsp;3</span>
+      <span class="chip"><b>Status</b> living document</span>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Contents">
+    <p class="toc-title">On this page</p>
+    <ol>
+      <li><a href="#symptoms">Is this your fault?</a></li>
+      <li><a href="#why">Why it breaks</a></li>
+      <li><a href="#before">Before you start</a></li>
+      <li><a href="#paths">The three routes</a></li>
+      <li><a href="#battery">1 &middot; Battery &amp; power care</a></li>
+      <li><a href="#app">2 &middot; Patched Moment app</a></li>
+      <li><a href="#nvflash">3 &middot; nvflash serial restore</a></li>
+      <li><a href="#ids">Serial, type &amp; item numbers</a></li>
+      <li><a href="#reference">Diagnostic reference</a></li>
+      <li><a href="#help">Open questions &amp; help wanted</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <!-- ===================== SYMPTOMS ===================== -->
+    <section id="symptoms">
+      <h2><span class="sec-num">00</span> Is this your fault?</h2>
+      <p class="sec-sub">Match the symptoms before you touch anything.</p>
+      <p>The BeoSound Moment is two devices: a <b>base station</b> ("SoundHeart" &mdash; the speaker) and a
+      detachable <b>tablet</b> ("Jukebox") that is only a fancy remote control. The speaker works on its own.
+      This guide is only about the <b>tablet</b>.</p>
+      <div class="card">
+        <h4 style="margin-top:0">You have the fault this guide fixes if&hellip;</h4>
+        <ul>
+          <li>The tablet shows the <b>B&amp;O logo</b>, then the screen <b>flickers / blinks roughly once a second</b> and never settles.</li>
+          <li>It started <b>after the battery ran flat, died, or was swapped</b> (the classic trigger).</li>
+          <li>Touching the screen briefly calms the flicker, then it resumes.</li>
+          <li>Over <code>adb</code> you can see the B&amp;O app crash-looping (see <a href="#why">§ Why it breaks</a>).</li>
+        </ul>
+      </div>
+      <div class="call ok">
+        <span class="k">Good news</span>
+        <p>This is a <b>software</b> failure &mdash; a corrupt factory data partition &mdash; not worn-out silicon.
+        The tablet, the wheel, the camera and the eMMC are all usually fine. The music hardware (the SoundHeart)
+        is untouched and keeps working from any BeoRemote app in the meantime.</p>
+      </div>
+    </section>
+
+    <!-- ===================== WHY ===================== -->
+    <section id="why">
+      <h2><span class="sec-num">01</span> Why it breaks</h2>
+      <p class="sec-sub">Confirmed by decompiling the app (<code>jadx</code>) and reading the boot logs on hardware.</p>
+      <p>At boot a system service reads the <b><code>/bno</code> factory partition</b>
+      (<code>mmcblk0p10</code>, 6&nbsp;MiB) and publishes the tablet's identity as read-only Android properties.
+      The B&amp;O app reads them and refuses to run without a valid serial:</p>
+      <table>
+        <thead><tr><th>Property</th><th>Meaning</th><th>App requires</th><th>On a broken unit</th></tr></thead>
+        <tbody>
+          <tr><td><code>ro.bno.serialid</code></td><td>serial number</td><td>&ge; 8 chars</td><td><span class="tag x">empty &rarr; crash</span></td></tr>
+          <tr><td><code>ro.bno.typenum</code></td><td>type number</td><td>&ge; 4 chars</td><td><span class="tag x">empty</span></td></tr>
+          <tr><td><code>ro.bno.itemnum</code></td><td>item number</td><td>&ge; 7 chars</td><td><span class="tag x">empty</span></td></tr>
+        </tbody>
+      </table>
+      <p>With <code>/bno</code> unreadable every value is empty, and the app dies in <code>BootActivity</code>:</p>
+      <pre><code>java.lang.IllegalArgumentException: serialNumber length &lt; 8: 0
+    at com.bang_olufsen.bpc.config.BpProductInfo.&lt;init&gt;(BpProductInfo.java:32)
+    at com.bang_olufsen.jukebox.beoportal.BeoPortalModule.provideProductInfo(BeoPortalModule.java:54)</code></pre>
+      <p>B&amp;O's home launcher (<code>launcher3</code>) immediately restarts the crashing app &mdash; <b>that
+      restart loop is the flicker you see on screen</b>.</p>
+      <div class="call warn">
+        <span class="k">The likely trigger</span>
+        <p>A <b>power cut while <code>/bno</code> (or <code>/data</code>) was being written</b>, on an aging eMMC.
+        Unlike <code>/data</code> and <code>/cache</code>, the <code>/bno</code> partition gets <b>no filesystem
+        check at boot</b>, so a half-written partition is never repaired &mdash; it just stops mounting. This is
+        why units reliably die right when the battery finally gives out.</p>
+      </div>
+    </section>
+
+    <!-- ===================== BEFORE ===================== -->
+    <section id="before">
+      <h2><span class="sec-num">02</span> Before you start</h2>
+      <p class="sec-sub">What you're working with, and the traps.</p>
+      <div class="paths">
+        <div class="card" style="margin:0">
+          <h4 style="margin-top:0">The tablet</h4>
+          <ul style="margin-bottom:0">
+            <li>Android 4.1.2 (JZO54K), build <code>eng.bogo.20170425.130015</code></li>
+            <li>NVIDIA Tegra&nbsp;3, 1&nbsp;GB RAM, 1280&times;800, hardware <code>bot7</code>/<code>bot7_mini</code></li>
+            <li><code>adb</code> works as the <b>shell user</b> (uid&nbsp;2000) &mdash; <b>no root</b></li>
+          </ul>
+        </div>
+        <div class="card" style="margin:0">
+          <h4 style="margin-top:0">Access you do <em>not</em> have</h4>
+          <ul style="margin-bottom:0">
+            <li><code>adb root</code> &rarr; denied (production build)</li>
+            <li><code>su</code> &rarr; not present</li>
+            <li><code>/system</code> is mounted read-only; <code>/data</code>, <code>/cache</code>, block devices &rarr; permission denied</li>
+            <li><code>setprop ro.bno.*</code> &rarr; silently rejected (read-only props)</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="call danger">
+        <span class="k">Two things that will cost you the unit</span>
+        <p><b>Do not run <code>fastboot oem unlock</code>.</b> On this device it wipes <code>userdata</code>/<code>cache</code>
+        and still fails to unlock. It does not help any route here.</p>
+        <p style="margin-top:8px"><b>Keep it on the dock.</b> The tablet <b>charges only from its dock, not over USB</b>.
+        Off the dock the battery gauge sticks at a wrong reading and the tablet dies without warning &mdash;
+        and a power cut mid-write is exactly what corrupted <code>/bno</code> in the first place. Every time
+        it loses power unexpectedly, <code>/data</code> is liable to be wiped again.</p>
+      </div>
+    </section>
+
+    <!-- ===================== PATHS ===================== -->
+    <section id="paths">
+      <h2><span class="sec-num">03</span> The three routes</h2>
+      <p class="sec-sub">Pick by how far you want to go. They stack: do the first always, the second for a working device today, the third for a factory-correct fix.</p>
+      <div class="paths">
+        <div class="pathcard">
+          <span class="lvl easy">Everyone &middot; essential</span>
+          <h4>1 &middot; Battery &amp; power care</h4>
+          <p>Stop the bleeding. Fix the real-world cause: power loss. Do this even if you plan a deeper fix.</p>
+          <a class="go" href="#battery">Read &rarr;</a>
+        </div>
+        <div class="pathcard">
+          <span class="lvl med">Intermediate &middot; no root</span>
+          <h4>2 &middot; Patched Moment app</h4>
+          <p>A working music controller again <em>today</em>, without fixing <code>/bno</code> and without root.</p>
+          <a class="go" href="#app">Read &rarr;</a>
+        </div>
+        <div class="pathcard">
+          <span class="lvl hard">Advanced &middot; risky</span>
+          <h4>3 &middot; nvflash serial restore</h4>
+          <p>The factory-correct fix: rewrite <code>/bno</code> so B&amp;O's own app boots. Can also brick harder.</p>
+          <a class="go" href="#nvflash">Read &rarr;</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================== 1 BATTERY ===================== -->
+    <section id="battery">
+      <h2><span class="sec-num">1</span> Battery &amp; power care</h2>
+      <p class="sec-sub">The cheapest, most important step. Addresses the cause, not just the symptom.</p>
+      <p>Most dead Moments died because the battery gave out and the tablet lost power mid-write. The fixes below
+      do not need any software work.</p>
+      <ol class="steps">
+        <li><b>Keep it docked whenever possible.</b> The dock is the only charger. Off the dock, the
+          <code>bq27541</code> fuel gauge freezes at a stale percentage, so the app's own "battery critical, shutting
+          down" never fires &mdash; the tablet just drops dead, risking another corrupting write.</li>
+        <li><b>Replace the battery.</b> The internal LiPo is a commodity cell and cheap to source; a tired battery is
+          the root cause of the whole failure mode. Fit a fresh one before trusting the device off the dock.</li>
+        <li><b>Don't use USB and the dock at the same time.</b> The micro-USB port sits where the dock connector has
+          to be lifted out to reach it, so the two together make the power contact flaky. When you need <code>adb</code>
+          long-term, switch to <b>adb over Wi-Fi</b> (below) and leave it docked.</li>
+      </ol>
+      <div class="call note">
+        <span class="k">adb over Wi-Fi (so you can stay docked)</span>
+<pre style="margin:8px 0 0"><code>adb tcpip 5555
+adb connect &lt;tablet-ip&gt;:5555   <span class="cmt"># survives undocking; no USB contact needed</span></code></pre>
+      </div>
+      <div class="call ok">
+        <span class="k">Why this matters even for the deeper routes</span>
+        <p>Both route&nbsp;2 and route&nbsp;3 involve writes that <b>must not be interrupted</b>. A healthy battery and
+        a solid power contact are a prerequisite, not an afterthought &mdash; an nvflash write cut halfway is far worse
+        than the fault you started with.</p>
+      </div>
+    </section>
+
+    <!-- ===================== 2 APP ===================== -->
+    <section id="app">
+      <h2><span class="sec-num">2</span> Patched Moment app</h2>
+      <p class="sec-sub">Get a working controller back without touching <code>/bno</code> and without root.</p>
+      <p>Key insight from decompiling the app: the serial number is <b>only</b> used for B&amp;O's cloud registration,
+      analytics and the About screen. The app controls the speaker entirely over the local network (B&amp;O's
+      BeoNetRemote REST API on port&nbsp;8080). So a <b>made-up serial is perfectly fine</b> for everything that
+      actually matters.</p>
+
+      <div class="call warn">
+        <span class="k">Why you can't just reinstall B&amp;O's app</span>
+        <p>The original declares <code>android:sharedUserId="android.uid.system"</code>, so Android only accepts it
+        when signed with the tablet's <b>platform key</b> (which only B&amp;O holds) and installed into
+        read-only <code>/system</code>. You cannot <code>adb install</code> over it. The workaround is a
+        <b>patched variant that installs <em>beside</em> it</b> as a normal app, package <code>nl.remoment.beomoment</code>.</p>
+      </div>
+
+      <h3>What the patch does</h3>
+      <p>A script (<code>patch.py</code>) decodes the original APK with <code>apktool</code> and makes targeted changes:</p>
+      <table>
+        <thead><tr><th>Change</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>Removes <code>sharedUserId="android.uid.system"</code></td><td>lets it install without the platform key</td></tr>
+          <tr><td>Hardcodes serial / type / item as constants</td><td>the app reads <code>ro.bno.*</code> and crashes when they're empty</td></tr>
+          <tr><td>Routes privileged calls (<code>setTime</code>, <code>reboot</code>, <code>Settings.System.put*</code>) through a <code>Safe</code> helper</td><td>swallows the <code>SecurityException</code> a non-system app would hit</td></tr>
+          <tr><td>Wraps the wheel driver load (<code>libJB_WoodWheel_lib.so</code>) in try/catch</td><td>that library lives in the tablet's <code>/system/lib</code>, not the APK</td></tr>
+          <tr><td>BeoPortal cloud refusal &rarr; "continue" instead of "fail"</td><td>a fake serial is rejected by B&amp;O's cloud, which otherwise blocks setup</td></tr>
+          <tr><td>Makes <code>BootActivity</code> answer <b>HOME</b> (moment variant)</td><td>so you can make it the launcher and stop the crash-loop</td></tr>
+          <tr><td>Quick wins: no analytics, no OTA, full-screen, volume keys act as the wheel</td><td>no phoning home; usable without wheel hardware</td></tr>
+        </tbody>
+      </table>
+
+      <h3>Build it</h3>
+      <p>Needs Android Studio's bundled Java, <code>build-tools/36.0.0</code> (zipalign, apksigner) and
+      <code>apktool 2.11.1</code>.</p>
+<pre><code><span class="cmt"># variant that installs beside B&amp;O's app on the real tablet:</span>
+SERIAL=12345678 TYPENUM=2998 ITEMNUM=1290082 \
+  VARIANT=moment sh nexus7/build.sh
+<span class="cmt"># → nexus7/out/JukeboxApp-moment.apk  (package nl.remoment.beomoment)</span></code></pre>
+      <p>Use the real numbers from your tablet's label (see <a href="#ids">§ Serial, type &amp; item numbers</a>).
+      Keep the generated signing key (<code>nexus7/nexus7.keystore</code>) &mdash; updates signed with a different key
+      force an uninstall and lose app data.</p>
+
+      <h3>Install &amp; make it the home app</h3>
+      <p>B&amp;O's <code>launcher3</code> keeps restarting the crashing original (the flicker), and <code>pm disable</code>
+      gets killed on this device. The fix is to make the patched app the default HOME. The tablet has no buttons, so
+      do it over <code>adb</code>:</p>
+<pre><code>adb install -r nexus7/out/JukeboxApp-moment.apk
+adb shell am start -n nl.remoment.beomoment/com.bang_olufsen.jukebox.ui.BootActivity
+
+<span class="cmt"># make it HOME (coords are for the landscape chooser):</span>
+adb shell 'am force-stop com.bang_olufsen.beomoment; input keyevent 3; \
+  sleep 1; input tap 510 390; sleep 1; input tap 500 520'
+adb shell dumpsys package preferred   <span class="cmt"># BootActivity should be the preferred HOME</span></code></pre>
+      <p>To undo: Settings &rsaquo; Apps &rsaquo; Jukebox &rsaquo; Clear defaults, or uninstall.</p>
+
+      <div class="call ok">
+        <span class="k">Verified on the original tablet (2026-11-29)</span>
+        <p>Installs, runs, completes first-time setup (Wi-Fi, finds and attaches to the speaker), and harvests the
+        speaker's library. <b>The touch wheel works &mdash; but only while docked</b> (the wheel's MCU is powered from
+        the dock; off the dock it reports firmware 0 and stays silent). The B&amp;O cloud step is skipped by design.</p>
+      </div>
+      <div class="call note">
+        <span class="k">After a power loss wiped /data</span>
+        <p>A single script (<code>moment-setup.sh</code>) reinstalls the app, restores your saved speaker pairing,
+        sets Jukebox as HOME and turns on adb-over-Wi-Fi. Run <code>sh moment-setup.sh backup</code> once while it's
+        healthy to capture the pairing first.</p>
+      </div>
+    </section>
+
+    <!-- ===================== 3 NVFLASH ===================== -->
+    <section id="nvflash">
+      <h2><span class="sec-num">3</span> nvflash serial restore</h2>
+      <p class="sec-sub">The factory-correct, permanent fix &mdash; and the one that can turn a repairable unit into a brick. Read every warning.</p>
+
+      <div class="call danger">
+        <span class="k">This is the dangerous route</span>
+        <p>You are writing raw partitions on the eMMC. A wrong offset or an interrupted write can destroy the
+        bootloader or the partition table. <b>Do route&nbsp;2 first</b> if you just want music back. Only attempt this
+        with a fresh battery and a rock-solid USB link, and <b>back up every partition read-only before writing anything</b>.</p>
+      </div>
+
+      <h3>Why it's even possible on a locked bootloader</h3>
+      <p>The bootloader is locked and <code>oem unlock</code> fails &mdash; but the Tegra&nbsp;3 <b>Secure Boot Key is
+      not burned</b> (<code>sbk burned: false</code>). That means <b>nvflash in APX mode can read and write the eMMC
+      without B&amp;O's keys</b>, bypassing the locked bootloader entirely. APX mode is the Tegra boot-ROM recovery
+      mode (reachable from the device's boot menu / force-APX combo).</p>
+
+      <h3>Toolchain</h3>
+      <p>Use <a href="https://github.com/tofurky/tegra30_debrick" target="_blank" rel="noopener">tofurky/tegra30_debrick</a>
+      (a Tegra&nbsp;3 boot-ROM exploit plus <code>nvflash</code> v1.13). It brings up nvflash over APX without signed
+      firmware.</p>
+
+      <h4>Step A &mdash; full read-only backup first</h4>
+      <p>Dump every partition before you even think about writing. Off the dock, on a good battery, stable cable.</p>
+<pre><code><span class="cmt"># partition ids on the Moment (nvflash id = mmcblk0pN + 9):</span>
+nvflash --read 19 BNO.img    <span class="cmt"># /bno  (p10) ← the one that's broken</span>
+nvflash --read 12 LNX.img    <span class="cmt"># boot kernel (p3)</span>
+nvflash --read 10 SOS.img    <span class="cmt"># recovery (p1)</span>
+nvflash --read 13 APP.img    <span class="cmt"># /system (p4)</span>
+<span class="cmt"># plus BCT (2), PT (3), EBT (4) for a complete safety net</span></code></pre>
+
+      <div class="call danger">
+        <span class="k">Never use the Nexus 7 flash.cfg</span>
+        <p>tegra30_debrick ships <code>utils/flash.cfg</code> for the <b>Nexus 7</b> layout. Using it for
+        <code>--create</code> or any write would <b>overwrite the B&amp;O partition table</b> and destroy the device.
+        Only ever address partitions by the Moment's own ids, read-only, until you know exactly what you're writing.</p>
+      </div>
+
+      <h4>Step B &mdash; write a valid /bno</h4>
+      <p>Rebuild a <code>/bno</code> image carrying your real serial / type / item numbers and write it back to id&nbsp;19.
+      With a valid serial in place, B&amp;O's <b>own</b> unmodified app boots normally &mdash; the proper cure.</p>
+      <div class="call warn">
+        <span class="k">In progress</span>
+        <p>The exact on-disk format of <code>/bno</code> and a known-good image to write are <b>still being worked out</b>.
+        Until that's confirmed, treat Step&nbsp;B as experimental and lean on route&nbsp;2 for a working device.
+        If you have a <em>healthy</em> Moment, a read-only <code>nvflash --read 19</code> dump of its <code>/bno</code>
+        (with the serial redacted) would be enormously helpful &mdash; see <a href="#help">§ Help wanted</a>.</p>
+      </div>
+
+      <h4>Optional &mdash; a rooted boot image</h4>
+      <p>While you're in nvflash, a patched <code>LNX</code> with <code>ro.secure=0</code> (root <code>adb</code>) and
+      <code>service.adb.tcp.port=5555</code> (Wi-Fi adb that survives reboot) gives permanent root access to
+      <code>/bno</code>, the recovery logs and the raw block devices &mdash; without needing APX again.</p>
+
+      <div class="call note">
+        <span class="k">If the unit only reaches APX</span>
+        <p>Some units boot <em>only</em> to APX mode. tegra30_debrick can still reach them, but a flaky USB link shows
+        up as <code>device descriptor read/64, error -71</code> and can hang the BCT readback. Use a <b>USB&nbsp;2 port
+        or a powered USB&nbsp;2 hub</b> and a solid cable.</p>
+      </div>
+    </section>
+
+    <!-- ===================== IDS ===================== -->
+    <section id="ids">
+      <h2><span class="sec-num">04</span> Serial, type &amp; item numbers</h2>
+      <p class="sec-sub">You need these for routes 2 and 3. They're per-unit &mdash; keep your real ones private.</p>
+      <table>
+        <thead><tr><th>Field</th><th>Length</th><th>Where to find it</th></tr></thead>
+        <tbody>
+          <tr><td>Serial</td><td>8 digits</td><td>Label on the tablet; also in production mode &rarr; "Show Device IDs", 6th line</td></tr>
+          <tr><td>Type number</td><td>&ge; 4</td><td>Jukebox tablet is <code>2998</code> (or <code>2979</code>); SoundHeart is <code>2997</code>; full set <code>2980</code>&ndash;<code>2988</code></td></tr>
+          <tr><td>Item number</td><td>&ge; 7</td><td>Sticker inside the tablet</td></tr>
+        </tbody>
+      </table>
+      <div class="call warn">
+        <span class="k">Keep them out of public repos</span>
+        <p>The serial and item number are unique to your unit. Pass them to the build as environment variables
+        (<code>SERIAL</code>/<code>TYPENUM</code>/<code>ITEMNUM</code>); don't commit them.</p>
+      </div>
+      <p><b>The official route, for completeness:</b> B&amp;O's dealer software (<em>ServiceTool</em>) can write the
+      serial to the tablet over Wi-Fi via its production app &mdash; this is how a replacement module gets its serial
+      at the dealer. If a B&amp;O dealer will still service the Moment, ask whether ServiceTool's "serial number
+      setting" works when the factory partition is corrupt. It's the non-destructive path, if you can get it.</p>
+    </section>
+
+    <!-- ===================== REFERENCE ===================== -->
+    <section id="reference">
+      <h2><span class="sec-num">05</span> Diagnostic reference</h2>
+      <p class="sec-sub">For confirming the fault and poking around.</p>
+
+      <details>
+        <summary>First commands to run when the tablet is up</summary>
+<pre style="margin-top:10px"><code>adb shell getprop | grep ro.bno      <span class="cmt"># serialid/typenum/itemnum empty? → this fault</span>
+adb shell mount | grep bno           <span class="cmt"># is /bno mounted at all?</span>
+adb shell ls -la /bno/               <span class="cmt"># contents (usually fails to mount)</span>
+adb shell cat /proc/partitions       <span class="cmt"># p10 should be 6144 blocks (6 MiB)</span>
+adb logcat -d | grep -iE "beomoment|jukebox|AndroidRuntime"</code></pre>
+      </details>
+
+      <details>
+        <summary>eMMC partition layout (mmcblk0)</summary>
+        <table style="margin-top:10px">
+          <thead><tr><th>Linux dev</th><th>nvflash id</th><th>Name</th><th>Mount / use</th></tr></thead>
+          <tbody>
+            <tr><td><code>p1</code></td><td>10</td><td>SOS</td><td>recovery</td></tr>
+            <tr><td><code>p3</code></td><td>12</td><td>LNX</td><td>boot kernel</td></tr>
+            <tr><td><code>p4</code></td><td>13</td><td>APP</td><td>/system (ext4, ro)</td></tr>
+            <tr><td><code>p5</code></td><td>14</td><td>CAC</td><td>/cache</td></tr>
+            <tr><td><code>p10</code></td><td><b>19</b></td><td><b>BNO</b></td><td><b>/bno &mdash; factory data (the broken one)</b></td></tr>
+            <tr><td><code>p11</code></td><td>20</td><td>UDA</td><td>/data (userdata)</td></tr>
+          </tbody>
+        </table>
+        <p style="font-size:13px; color:var(--ink-faint)">Rule of thumb: <code>mmcblk0pN</code> = nvflash id &minus; 9. The partitions before SOS (BCT, PT, EBT, EKS, &hellip;) aren't visible to Linux.</p>
+      </details>
+
+      <details>
+        <summary>Dead ends &mdash; already ruled out (don't waste time here)</summary>
+        <ul style="margin-top:10px">
+          <li><code>fastboot oem unlock</code> &mdash; wipes data and still fails. <b>Never retry.</b></li>
+          <li><code>adb root</code> / <code>su</code> &mdash; not available (production build).</li>
+          <li><code>setprop ro.bno.*</code>, <code>/data/local.prop</code>, editing <code>/system/build.prop</code> &mdash; read-only, rejected.</li>
+          <li><code>adb install</code> of B&amp;O's own app &mdash; blocked by <code>sharedUserId=system</code> + platform key.</li>
+          <li>Recovery shell &mdash; no <code>/system/bin/sh</code> in the recovery ramdisk.</li>
+        </ul>
+      </details>
+    </section>
+
+    <!-- ===================== HELP ===================== -->
+    <section id="help">
+      <h2><span class="sec-num">06</span> Open questions &amp; help wanted</h2>
+      <p class="sec-sub">This is a living reverse-engineering effort. Contributions move it forward.</p>
+      <div class="card">
+        <ul style="margin:0">
+          <li><b>A read-only <code>/bno</code> dump from a healthy Moment</b> (<code>nvflash --read 19</code>, serial
+            redacted) &mdash; the single most useful thing, to nail down the partition format for route&nbsp;3.</li>
+          <li><b>Does ServiceTool still write serials</b> when <code>/bno</code> is corrupt, and will any dealer still run it?</li>
+          <li><b>The production app</b> (<code>com.bang_olufsen.production_app</code>) is on the tablet &mdash; can it be
+            started with <code>am start</code> and made to write the IDs without root?</li>
+          <li><b>Confirm <code>sbk burned: false</code></b> on more units, which decides whether the nvflash route is open.</li>
+        </ul>
+      </div>
+      <div class="call note">
+        <span class="k">A note on scope</span>
+        <p>Everything here comes from reverse-engineering one or two units. Details (type numbers, exact coordinates,
+        the <code>/bno</code> format) may differ across hardware revisions. Verify against your own device and treat
+        unconfirmed steps as leads, not gospel.</p>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<footer>
+  <div class="wrap2">
+    <div><b>Unofficial, community repair notes.</b> Not affiliated with or endorsed by Bang &amp; Olufsen. Product and type names are used only to identify the hardware.</div>
+    <div>Everything here is done <b>at your own risk</b> &mdash; firmware flashing can permanently brick a device.</div>
+    <div>Last updated 2026-11-30 &middot; a living document, corrections welcome.</div>
+  </div>
+</footer>
+
+<button class="theme-btn" id="themeBtn" title="Toggle light/dark" aria-label="Toggle light/dark">◑</button>
+
+<script>
+(function(){
+  // theme toggle (per-viewer convenience; never required for the page to work)
+  var btn = document.getElementById('themeBtn');
+  var root = document.documentElement;
+  try{
+    var saved = localStorage.getItem('moment-theme');
+    if(saved) root.setAttribute('data-theme', saved);
+  }catch(e){}
+  btn.addEventListener('click', function(){
+    var cur = root.getAttribute('data-theme');
+    var mql = window.matchMedia('(prefers-color-scheme: dark)');
+    if(!cur) cur = mql.matches ? 'dark' : 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try{ localStorage.setItem('moment-theme', next); }catch(e){}
+  });
+
+  // active-section highlighting in the TOC
+  var links = Array.prototype.slice.call(document.querySelectorAll('nav.toc a'));
+  var map = {};
+  links.forEach(function(a){ var id = a.getAttribute('href').slice(1); map[id] = a; });
+  var obs = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){
+      if(en.isIntersecting){
+        links.forEach(function(a){ a.classList.remove('active'); });
+        var a = map[en.target.id];
+        if(a) a.classList.add('active');
+      }
+    });
+  }, { rootMargin: '-10% 0px -75% 0px', threshold: 0 });
+  document.querySelectorAll('main section[id]').forEach(function(s){ obs.observe(s); });
+})();
+</script>
+</body>
+</html>
