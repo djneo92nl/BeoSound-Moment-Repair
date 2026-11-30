@@ -184,6 +184,14 @@ adb shell grep -r "ro.bno" /system/bin/
     - change the Wi-Fi region;
     - **write the serial number**: "When the Module 999 [the tablet module] is replaced … the new one comes with the serial number 00000000, which must be replaced with the serial number of the replaced (old) Module 999 (8 digits printed on label)." So the production app is what writes the /bno IDs, through a network protocol.
   - SW recovery: a LAN update or a USB stick (`sfupdate`) in the SoundHeart's SERVICE USB socket, both prepared by ServiceTool. That updates the SoundHeart, not obviously the tablet.
+  - **How production mode is started**, from Jukebox's `ProductionModeManager` and the strings in `Launcher3.odex`:
+    1. The gesture (touches, slide up, slide down, volume 360°) sends the broadcast `com.bang_olufsen.launcher3.ENABLE_PRODUCTION`.
+    2. launcher3 writes `--update_production=1` (or `=0`) to `/cache/recovery/command` and reboots into recovery.
+    3. B&O's recovery switches the mode, probably by writing to /bno.
+    4. At boot, launcher3 reads `ro.bno.secure` and starts either `com.bang_olufsen.production_app/com.bang_olufsen.production_app.MainActivity` (action `com.bang_olufsen.production_app.MAIN`) or the Jukebox app.
+
+    With /bno broken, the recovery step cannot work, which may be what the "!" recovery screen was. So: try `am start` on the production app directly, if its activity is exported.
+  - `production-app-pull.sh` (read only) collects the production app's APK/odex, `/system/framework` (to deodex), its `dumpsys package`, `getprop`, B&O's boot scripts, `/proc/partitions`, `mount` and `dmesg` into `device/production/` (local only).
   - **Next:** pull `com.bang_olufsen.production_app` (`pm path`, `/system/app`) and decompile it. Find how it is started, how it writes serial/type/item (and whether it can format /bno), and the ServiceTool protocol. Then we might write the IDs ourselves, without root or nvflash.
 - **Questions for a B&O service technician** (the tablet and its software were made by another company, so service procedures are the best bet; mention we follow service manual page 3.9; no need to bring up the patched app):
   1. **ServiceTool:** does the current ServiceTool still support the BeoSound Moment Jukebox, including "Serial number setting" (page 3.9)? Can B&O, or a dealer, write the serial (known, from the label)? Does that still work when the factory-data partition is corrupt, or does ServiceTool also format or rebuild it?
