@@ -41,8 +41,8 @@ rm -rf "$WORK"
 mkdir -p "$OUT"
 apktool d -f -o "$WORK" "$SOURCE_APK"
 
-if [ "$VARIANT" = moment ]; then
-    # Java helpers (compat/): javac against API 16, d8, then apktool's baksmali into the app's smali.
+if [ -d "$HERE/compat" ]; then
+    # Java helpers (compat/), both variants: javac against API 16, d8, then apktool's baksmali into the app's smali.
     echo "== compat"
     C="$OUT/compat"
     rm -rf "$C"; mkdir -p "$C/cls" "$C/dex"

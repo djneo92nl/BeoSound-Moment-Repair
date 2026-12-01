@@ -528,6 +528,198 @@ def patch_home(root):
     print("BootActivity: ReMoment hand-over; Settings > General: ReMoment switch and adb button")
 
 
+MRP = "Lcom/bang_olufsen/jukebox/multiroom/MultiRoomProduct;"
+MRPM = "Lcom/bang_olufsen/jukebox/multiroom/MultiRoomProductManager;"
+SOURCE = "Lcom/bang_olufsen/bnrc/zone/resources/source/Source;"
+SOURCE_PRODUCT = "Lcom/bang_olufsen/bnrc/zone/resources/source/Source$Product;"
+LINK = "Lcom/bang_olufsen/jukebox/ui/browse/link/"
+
+MRP_METHODS = """
+# --- added by patch.py (join us) ---
+.method public isListable()Z
+    .locals 1
+    iget-boolean v0, p0, {MRP}->mIsAvailable:Z
+    if-eqz v0, :no
+    iget-boolean v0, p0, {MRP}->mIsIntegrated:Z
+    if-nez v0, :no
+    const/4 v0, 0x1
+    return v0
+    :no
+    const/4 v0, 0x0
+    return v0
+.end method
+
+# The jid of the product whose source this product plays; "" when it plays nothing (idle products).
+.method public getSourceJid()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, {MRP}->mSource:{SOURCE}
+    if-eqz v0, :none
+    iget-object v0, v0, {SOURCE}->product:{SOURCE_PRODUCT}
+    if-eqz v0, :none
+    iget-object v0, v0, {SOURCE_PRODUCT}->jid:Ljava/lang/String;
+    return-object v0
+    :none
+    const-string v0, ""
+    return-object v0
+.end method
+
+.method public getBaseUrl()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, {MRP}->mRawProduct:Lcom/bang_olufsen/bnrc/BnrProduct;
+    invoke-virtual {v0}, Lcom/bang_olufsen/bnrc/BnrProduct;->baseUrl()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+.end method
+"""
+
+MRPM_METHODS = """
+# --- added by patch.py (join us) ---
+.method public getAttachedBaseUrl()Ljava/lang/String;
+    .locals 1
+    iget-object v0, p0, {MRPM}->mAttachedProduct:Lcom/bang_olufsen/bnrc/BnrProduct;
+    if-eqz v0, :none
+    invoke-virtual {v0}, Lcom/bang_olufsen/bnrc/BnrProduct;->baseUrl()Ljava/lang/String;
+    move-result-object v0
+    return-object v0
+    :none
+    const/4 v0, 0x0
+    return-object v0
+.end method
+
+.method public computeListableProductsCount()I
+    .locals 3
+    const/4 v0, 0x0
+    iget-object v1, p0, {MRPM}->mProducts:Ljava/util/Map;
+    invoke-interface {v1}, Ljava/util/Map;->keySet()Ljava/util/Set;
+    move-result-object v1
+    invoke-interface {v1}, Ljava/util/Set;->iterator()Ljava/util/Iterator;
+    move-result-object v1
+    :loop
+    invoke-interface {v1}, Ljava/util/Iterator;->hasNext()Z
+    move-result v2
+    if-eqz v2, :done
+    invoke-interface {v1}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+    move-result-object v2
+    check-cast v2, {MRP}
+    invoke-virtual {v2}, {MRP}->isListable()Z
+    move-result v2
+    if-eqz v2, :loop
+    add-int/lit8 v0, v0, 0x1
+    goto :loop
+    :done
+    return v0
+.end method
+"""
+
+ON_ITEM_TAPPED = """
+# --- added by patch.py (join us): a playing product is linked as before (we join it), an idle one joins us ---
+.method protected onItemTapped(I)V
+    .locals 4
+    iget-object v0, p0, {LINK}ProductListPage;->mAdapter:{LINK}ProductListAdapter;
+    invoke-virtual {v0, p1}, {LINK}ProductListAdapter;->getItem(I){MRP}
+    move-result-object v0
+    invoke-virtual {v0}, {MRP}->isLinkable()Z
+    move-result v1
+    if-eqz v1, :join
+    invoke-virtual {p0, p1}, {LINK}ProductListPage;->onItemTappedLink(I)V
+    return-void
+    :join
+    invoke-virtual {p0}, {LINK}ProductListPage;->getParent()Lcom/bang_olufsen/jukebox/ui/browse/BaseBrowseViewStackAdapter;
+    move-result-object v1
+    check-cast v1, {LINK}LinkViewStackAdapter;
+    invoke-virtual {v1}, {LINK}LinkViewStackAdapter;->getMultiRoomManager(){MRPM}
+    move-result-object v1
+    invoke-virtual {v1}, {MRPM}->getAttachedBaseUrl()Ljava/lang/String;
+    move-result-object v1
+    invoke-virtual {v0}, {MRP}->getBaseUrl()Ljava/lang/String;
+    move-result-object v2
+    invoke-virtual {v0}, {MRP}->getName()Ljava/lang/String;
+    move-result-object v3
+    invoke-static {v1, v2, v3}, Lnl/remoment/compat/JoinUs;->join(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+    return-void
+.end method
+"""
+
+
+def fill(template):
+    return (template.replace("{MRPM}", MRPM).replace("{MRP}", MRP).replace("{SOURCE_PRODUCT}", SOURCE_PRODUCT)
+            .replace("{SOURCE}", SOURCE).replace("{LINK}", LINK))
+
+
+def patch_join_us(root):
+    """Link tab: list every B&O product of the BeoLink system, not only the playing ones. Tapping a playing
+    product links to it as before; tapping an idle one makes it join what we play (nl.remoment.compat.JoinUs)."""
+    for cls, methods in (("com.bang_olufsen.jukebox.multiroom.MultiRoomProduct", MRP_METHODS),
+                         ("com.bang_olufsen.jukebox.multiroom.MultiRoomProductManager", MRPM_METHODS)):
+        path = smali_path(root, cls)
+        write(path, read(path) + fill(methods))
+
+    # The list and its updates: listable (available, not integrated) instead of linkable.
+    for cls in ("ProductListPage$1", "ProductListPage$2"):
+        replace_once(root, "com.bang_olufsen.jukebox.ui.browse.link." + cls,
+                     MRP + "->isLinkable()Z", MRP + "->isListable()Z")
+    replace_once(root, "com.bang_olufsen.jukebox.ui.browse.link.LinkViewStackAdapter$1",
+                 MRPM + "->computeLinkableProductsCount()I", MRPM + "->computeListableProductsCount()I")
+
+    # getSource().product.jid crashes for idle products (no source): use the null-safe getSourceJid().
+    jid_chain = re.compile(
+        r"invoke-virtual \{(\w+)\}, " + re.escape(MRP + "->getSource()" + SOURCE) + r"\n\n"
+        r"    move-result-object (\w+)\n\n"
+        r"    iget-object \2, \2, " + re.escape(SOURCE + "->product:" + SOURCE_PRODUCT) + r"\n\n"
+        r"    iget-object \2, \2, " + re.escape(SOURCE_PRODUCT + "->jid:Ljava/lang/String;"))
+    total = 0
+    for cls in ("ProductListAdapter", "ProductListAdapter$ProductViewHolder", "ProductListPage"):
+        path = smali_path(root, "com.bang_olufsen.jukebox.ui.browse.link." + cls)
+        text, n = jid_chain.subn(lambda m: "invoke-virtual {%s}, %s->getSourceJid()Ljava/lang/String;\n\n"
+                                           "    move-result-object %s" % (m.group(1), MRP, m.group(2)), read(path))
+        write(path, text)
+        total += n
+    if total != 4:
+        fail("expected 4 getSource().product.jid chains in the link tab, found %d" % total)
+
+    # Taps: keep the original as onItemTappedLink, put the dispatcher in front.
+    replace_once(root, "com.bang_olufsen.jukebox.ui.browse.link.ProductListPage",
+                 ".method protected onItemTapped(I)V", ".method protected onItemTappedLink(I)V")
+    path = smali_path(root, "com.bang_olufsen.jukebox.ui.browse.link.ProductListPage")
+    write(path, read(path) + fill(ON_ITEM_TAPPED))
+    print("link tab: all BeoLink products listed; tapping an idle one makes it join us")
+
+
+def patch_playback_buttons(root):
+    """Nexus 7 only: shows B&O's hidden debug panel on the now-playing screen as Previous / Play-Pause / Next.
+    Its buttons already call PlaybackManager.backward(), togglePlayPause() and forward(). ButterKnife binds all
+    seven buttons as required views, so the debug ones (queue, votes) stay in the layout, hidden."""
+    path = os.path.join(root, "res", "layout", "fragment_now_playing.xml")
+    text = read(path)
+    m = re.search(r'<GridLayout [^>]*android:id="@id/debug_touch_wheel_buttons".*?</GridLayout>', text, re.S)
+    if not m:
+        fail("fragment_now_playing.xml: debug_touch_wheel_buttons panel not found")
+    for button in ("clear_play_queue", "refetch_queue", "backward", "forward", "vote_up", "vote_down", "play"):
+        if '@id/%s_dummy_button"' % button not in m.group(0):
+            fail("fragment_now_playing.xml: %s_dummy_button missing" % button)
+
+    def hidden(name):
+        return ('        <View android:id="@id/%s_dummy_button" android:visibility="gone"'
+                ' android:layout_width="0.0dip" android:layout_height="0.0dip" />\n' % name)
+
+    def button(name, icon, label):
+        return ('        <ImageButton android:id="@id/%s_dummy_button" android:layout_width="96.0dip"'
+                ' android:layout_height="96.0dip" android:src="@android:drawable/%s" android:scaleType="fitCenter"'
+                ' android:padding="16.0dip" android:contentDescription="%s"'
+                ' style="?android:attr/borderlessButtonStyle" />\n' % (name, icon, label))
+
+    panel = ('<LinearLayout android:orientation="horizontal" android:layout_gravity="bottom|right"'
+             ' android:id="@id/debug_touch_wheel_buttons" android:layout_width="wrap_content"'
+             ' android:layout_height="wrap_content" android:layout_margin="@dimen/activity_margin_horizontal">\n'
+             + hidden("clear_play_queue") + hidden("refetch_queue") + hidden("vote_up") + hidden("vote_down")
+             + button("backward", "ic_media_previous", "Previous")
+             + button("play", "ic_media_play", "Play/Pause")
+             + button("forward", "ic_media_next", "Next")
+             + '    </LinearLayout>')
+    write(path, text[:m.start()] + panel + text[m.end():])
+    print("now playing: on-screen Previous / Play-Pause / Next buttons")
+
+
 def main():
     if len(sys.argv) != 2:
         fail("usage: python3 -I patch.py <decoded-dir>")
@@ -548,8 +740,11 @@ def main():
     patch_beoportal_step(root)
     patch_volume_keys(root)
     patch_quick_wins(root)
+    patch_join_us(root)
     if os.environ.get("VARIANT") == "moment":
         patch_home(root)
+    else:
+        patch_playback_buttons(root)
     patch_package(root, os.environ.get("PACKAGE", ORIGINAL_PACKAGE))
     patch_version(root, os.environ.get("VARIANT", "nexus7"))
 

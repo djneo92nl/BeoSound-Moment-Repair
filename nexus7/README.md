@@ -23,6 +23,8 @@ What `patch.py` changes:
 | `BeoPortalHelper$1`: a refused BeoPortal request completes the setup step instead of failing it | BeoPortal (still online, 2026-11) answers "The product requested credentials for a service that is not attached" for the made-up serial, which blocked the setup. The tablet then lacks B&O's Deezer endpoint and TuneIn partner id; browsing through the speaker is not affected |
 | `VolumeKeys`: the Nexus volume keys act as the touch wheel (touch, ±2 per key down and repeat, release; for both faces) | volume control without a wheel |
 | quick wins (`patch_quick_wins`): MultiRoom page always shown (was only on test unit `24052212`); analytics neither recorded nor uploaded; Logentries remote logging to `127.0.0.1`; auto-update off, no "what's new" / GDPR screens; sticky immersive full screen in every `BaseActivity` | no phoning home, no B&O OTA for the Moment tablet, no `adb policy_control` needed |
+| join us (`patch_join_us`, `compat/JoinUs.java`): the Browse › link tab lists every product of the BeoLink system, not only the ones playing. Tapping a playing product links to it as before; tapping an idle one makes it join what we play (`POST /BeoZone/Zone/ActiveSources/` on that product, with our hub's current source) | the app could only join others, not invite them |
+| Nexus 7 only (`patch_playback_buttons`): B&O's hidden debug panel on the now-playing screen, shown as Previous / Play-Pause / Next | no wheel on a Nexus 7 |
 | versionName `2.2.2.3900-nexus7` | to see in About which build runs |
 
 The script stops if a call count differs from what it expects (another APK version).
