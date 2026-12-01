@@ -14,6 +14,7 @@ What it changes:
 4. versionName gets a "-nexus7" suffix, so the About screen shows which build runs.
 """
 
+import glob
 import os
 import re
 import sys
@@ -685,18 +686,36 @@ def patch_join_us(root):
     print("link tab: all BeoLink products listed; tapping an idle one makes it join us")
 
 
+def patch_now_playing_art(root):
+    """Now playing shows only the artist's image; fall back to the album, then the track image when the artist
+    has none (nl.remoment.compat.Art). A DLNA library like ReMoment has album covers but no artist pictures."""
+    cls = "com.bang_olufsen.jukebox.playback.model.metadata.MusicMetadata"
+    image = "Lcom/bang_olufsen/bnrc/common/Image;"
+    data = "Lcom/bang_olufsen/bnrc/notifications/Notifications$BnrNowPlayingStoredMusicNotification$Data;"
+    # From the hub's now-playing notification (v0 holds the notification data).
+    replace_once(root, cls,
+                 "    iget-object v12, v0, %s->artistImage:%s\n" % (data, image),
+                 "    invoke-static {v0}, Lnl/remoment/compat/Art;->storedMusic(Ljava/lang/Object;)Ljava/lang/Object;\n\n"
+                 "    move-result-object v12\n\n"
+                 "    check-cast v12, %s\n" % image)
+    # From a play-queue track (v12 the main artist, p1 the track).
+    replace_once(root, cls,
+                 "    iget-object v0, v12, Lcom/bang_olufsen/bnrc/content/models/Artist;->image:%s\n" % image,
+                 "    invoke-static {v12, p1}, Lnl/remoment/compat/Art;->track(Ljava/lang/Object;Ljava/lang/Object;)"
+                 "Ljava/lang/Object;\n\n"
+                 "    move-result-object v0\n\n"
+                 "    check-cast v0, %s\n" % image)
+    print("now playing: album / track art when the artist has no image")
+
+
 def patch_playback_buttons(root):
     """Nexus 7 only: shows B&O's hidden debug panel on the now-playing screen as Previous / Play-Pause / Next.
     Its buttons already call PlaybackManager.backward(), togglePlayPause() and forward(). ButterKnife binds all
     seven buttons as required views, so the debug ones (queue, votes) stay in the layout, hidden."""
-    path = os.path.join(root, "res", "layout", "fragment_now_playing.xml")
-    text = read(path)
-    m = re.search(r'<GridLayout [^>]*android:id="@id/debug_touch_wheel_buttons".*?</GridLayout>', text, re.S)
-    if not m:
-        fail("fragment_now_playing.xml: debug_touch_wheel_buttons panel not found")
-    for button in ("clear_play_queue", "refetch_queue", "backward", "forward", "vote_up", "vote_down", "play"):
-        if '@id/%s_dummy_button"' % button not in m.group(0):
-            fail("fragment_now_playing.xml: %s_dummy_button missing" % button)
+    # Every copy of the layout: Android 4.2+ uses layout-v17, older ones layout/.
+    paths = sorted(glob.glob(os.path.join(root, "res", "layout*", "fragment_now_playing.xml")))
+    if len(paths) != 2:
+        fail("fragment_now_playing.xml: expected 2 copies (layout, layout-v17), found %d" % len(paths))
 
     def hidden(name):
         return ('        <View android:id="@id/%s_dummy_button" android:visibility="gone"'
@@ -716,8 +735,16 @@ def patch_playback_buttons(root):
              + button("play", "ic_media_play", "Play/Pause")
              + button("forward", "ic_media_next", "Next")
              + '    </LinearLayout>')
-    write(path, text[:m.start()] + panel + text[m.end():])
-    print("now playing: on-screen Previous / Play-Pause / Next buttons")
+    for path in paths:
+        text = read(path)
+        m = re.search(r'<GridLayout [^>]*android:id="@id/debug_touch_wheel_buttons".*?</GridLayout>', text, re.S)
+        if not m:
+            fail("%s: debug_touch_wheel_buttons panel not found" % path)
+        for name in ("clear_play_queue", "refetch_queue", "backward", "forward", "vote_up", "vote_down", "play"):
+            if '@id/%s_dummy_button"' % name not in m.group(0):
+                fail("%s: %s_dummy_button missing" % (path, name))
+        write(path, text[:m.start()] + panel + text[m.end():])
+    print("now playing: on-screen Previous / Play-Pause / Next buttons (%d layouts)" % len(paths))
 
 
 def main():
@@ -741,6 +768,7 @@ def main():
     patch_volume_keys(root)
     patch_quick_wins(root)
     patch_join_us(root)
+    patch_now_playing_art(root)
     if os.environ.get("VARIANT") == "moment":
         patch_home(root)
     else:
