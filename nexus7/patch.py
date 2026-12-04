@@ -705,6 +705,18 @@ def patch_now_playing_art(root):
                  "Ljava/lang/Object;\n\n"
                  "    move-result-object v0\n\n"
                  "    check-cast v0, %s\n" % image)
+    # From a play-queue track without an artists list (only artistName): the original sets no image at all.
+    replace_once(root, cls,
+                 "    const/4 v10, 0x0\n\n    .line 115\n",
+                 "    const/4 v0, 0x0\n\n"
+                 "    invoke-static {v0, p1}, Lnl/remoment/compat/Art;->track(Ljava/lang/Object;Ljava/lang/Object;)"
+                 "Ljava/lang/Object;\n\n"
+                 "    move-result-object v0\n\n"
+                 "    check-cast v0, %s\n\n"
+                 "    invoke-static {v0}, Lcom/bang_olufsen/jukebox/bnrc/ContentConverter;->fromBnrModel(%s)"
+                 "Lcom/bang_olufsen/model/Image;\n\n"
+                 "    move-result-object v10\n\n"
+                 "    .line 115\n" % (image, image))
     print("now playing: album / track art when the artist has no image")
 
 
