@@ -38,8 +38,9 @@ SERIAL=<8 digits> TYPENUM=<2979|2998> ITEMNUM=<7 digits> sh nvflash/bno-build.sh
 ```
 
 What the image contains:
-- `serialid`, `typenum`, `itemnum`, `secure` = 1 and `countryregion` = EU, in a 6 MiB ext4 filesystem with a journal.
-- No `touchfrequency` file, because it can trigger a touchscreen firmware flash.
+- `serialid`, `typenum`, `itemnum`, `secure` = 1 and `countryregion` = EU (each with a trailing newline), in a 6 MiB ext4 filesystem with a journal.
+- `touchfrequency` = `/firmware/ICN8305-85K.bin`, as on a healthy unit. Without it, the boot script force-flashes the touch firmware and then writes /bno during boot.
+- Empty `productid`, `repairs` and `pcb`, and the same file modes as on a healthy unit. No `adbPort`, so adb stays off the network.
 - No `recovery` file, because B&O's boot-loop rescue writes its wipe commands there.
 
 Write it, with the tablet in nv3p mode (after `boot`):
