@@ -31,12 +31,12 @@ STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$OUTDIR"
 
-# One value per file, no newline (the script reads them with `cat`).
-printf '%s' "$SERIAL"  > "$STAGE/serialid"
-printf '%s' "$TYPENUM" > "$STAGE/typenum"
-printf '%s' "$ITEMNUM" > "$STAGE/itemnum"
-printf '%s' "$SECURE"  > "$STAGE/secure"
-printf '%s' "$COUNTRY" > "$STAGE/countryregion"
+# One value per file with a trailing newline, as on a healthy unit (serialid is 9 bytes).
+printf '%s\n' "$SERIAL"  > "$STAGE/serialid"
+printf '%s\n' "$TYPENUM" > "$STAGE/typenum"
+printf '%s\n' "$ITEMNUM" > "$STAGE/itemnum"
+printf '%s\n' "$SECURE"  > "$STAGE/secure"
+printf '%s\n' "$COUNTRY" > "$STAGE/countryregion"
 chmod 644 "$STAGE"/*
 [ "$(id -u)" = 0 ] && chown 0:0 "$STAGE"/*   # otherwise the files keep your uid; harmless, init reads as root
 
