@@ -6,8 +6,11 @@
 #
 # SECURE defaults to 1 (a normal consumer unit). 0 gives root adb through B&O's own script, but launcher3
 # may then start the production app: check that before using 0. COUNTRY defaults to EU.
-# Left out on purpose: touchfrequency (it drives a touchscreen firmware update at boot; the default is
-# what runs now) and recovery (B&O's boot-loop rescue writes FORMAT_CACHE / FORMAT_DATA there).
+# touchfrequency is /firmware/ICN8305-85K.bin, as on a healthy unit (Tom's, 2026-12-04). Without it,
+# icn83xx_version_update.sh sees the default icn83xx.bin, force-flashes the touch firmware at boot and then
+# mounts /bno to write this file: a write during boot, which is what we want to avoid.
+# Left out on purpose: adbPort (5555 on a healthy unit; the script's default 0 keeps adb off the network)
+# and recovery (B&O's boot-loop rescue writes FORMAT_CACHE / FORMAT_DATA there).
 # Output: device/bno/bno-<serial>.img (device/ is in .gitignore).
 set -eu
 HERE=$(cd "$(dirname "$0")" && pwd)
@@ -37,7 +40,9 @@ printf '%s\n' "$TYPENUM" > "$STAGE/typenum"
 printf '%s\n' "$ITEMNUM" > "$STAGE/itemnum"
 printf '%s\n' "$SECURE"  > "$STAGE/secure"
 printf '%s\n' "$COUNTRY" > "$STAGE/countryregion"
-chmod 644 "$STAGE"/*
+printf '%s\n' /firmware/ICN8305-85K.bin > "$STAGE/touchfrequency"
+: > "$STAGE/productid"; : > "$STAGE/repairs"; : > "$STAGE/pcb"   # empty, as on a healthy unit
+chmod 600 "$STAGE"/*; chmod 644 "$STAGE/secure"                  # the modes on a healthy unit
 [ "$(id -u)" = 0 ] && chown 0:0 "$STAGE"/*   # otherwise the files keep your uid; harmless, init reads as root
 
 rm -f "$IMG"
@@ -53,7 +58,7 @@ echo "built: $IMG"
 if command -v debugfs >/dev/null && command -v e2fsck >/dev/null; then
     e2fsck -fn "$IMG"
     debugfs -R 'ls -l /' "$IMG" 2>/dev/null
-    for f in serialid typenum itemnum secure countryregion; do
+    for f in serialid typenum itemnum secure countryregion touchfrequency; do
         printf '   %-14s %s\n' "$f" "$(debugfs -R "cat /$f" "$IMG" 2>/dev/null)"
     done
 else
