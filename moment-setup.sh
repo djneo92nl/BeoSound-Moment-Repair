@@ -1,6 +1,6 @@
 #!/bin/sh
 # Puts the Moment tablet back in shape after a /data wipe (see PROGRESS.md): installs our apps,
-# restores the Jukebox app's setup, makes Jukebox the home app and switches on adb over Wi-Fi.
+# restores the Jukebox app's setup, makes Jukebox the home app, stops B&O's launcher3 and switches on adb over Wi-Fi.
 #
 #   sh moment-setup.sh            # tablet on USB (and on the dock)
 #   sh moment-setup.sh backup     # save the Jukebox app's setup now (confirm on the tablet)
@@ -49,6 +49,16 @@ adb shell 'am force-stop com.bang_olufsen.beomoment; input keyevent 3; sleep 2; 
 sleep 2
 if adb shell dumpsys package preferred | grep -q 'nl.remoment.beomoment/com.bang_olufsen.jukebox.ui.BootActivity'; then
     echo "   ok: Jukebox is the home app"
+    # launcher3 has been running since boot, under our app. If our app dies, it comes to the front again and
+    # restarts B&O's crashing app once a second (seen 2026-12-04). Stopped, Android goes straight back to our
+    # HOME. Never force-stop our own app to test this: on 4.1 that floods HOME starts until the Watchdog
+    # restarts Android.
+    adb shell 'am force-stop com.bang_olufsen.launcher3; am force-stop com.bang_olufsen.beomoment; input keyevent 3'
+    if adb shell ps | grep -q com.bang_olufsen.launcher3; then
+        echo "   !! launcher3 still running"
+    else
+        echo "   ok: launcher3 stopped"
+    fi
 else
     echo "   NOT set: press Home on the tablet's screen chooser yourself: Jukebox, then Always"
 fi
