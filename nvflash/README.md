@@ -51,6 +51,27 @@ UNIT=newer sh nvflash/bno-write.sh device/bno/bno-<serial>.img
 
 `bno-write.sh` writes partition BNO and nothing else. Before writing, it checks the partition table, the backup and its checksums, and the image (`e2fsck`). It asks you to type `write BNO`, and afterwards reads the partition back and compares it with the image. Then cold boot the tablet.
 
+## Testing whether this eMMC keeps writes
+
+Only if wipes or writes that reported success turned out not to have changed anything (PROGRESS.md,
+2026-12-09: three different wipes and a plain file write all reverted after a reboot). This uses
+CAC (`/cache`, disposable; Android reformats it on its own if it's ever wrong) to test writing and a
+real reset outside Android and ext4, so it isn't the kernel panic or the filesystem being blamed for
+something the eMMC itself is doing.
+
+```sh
+UNIT=newer sh nvflash/cac-writetest.sh build     # make a small, valid, empty ext4 image
+UNIT=newer sh nvflash/cac-writetest.sh write     # write it to CAC, read it back, same session
+# power the tablet fully off (unplug the battery if it has charge), then back into APX
+UNIT=newer sh nvflash/cac-writetest.sh boot      # re-enter nv3p after the reset
+UNIT=newer sh nvflash/cac-writetest.sh verify    # read CAC again; compare with the image from 'build'
+UNIT=newer sh nvflash/cac-writetest.sh restore   # put the original CAC back from the backup
+```
+
+If `verify` matches, the eMMC does keep writes, and the earlier reverts are a filesystem, journal or
+recovery-specific problem. If it doesn't, the eMMC itself is not keeping data, and no software route
+(including the rest of this nvflash plan) will fix that; the tablet needs a donor mainboard.
+
 ## Never
 
 - Never run `--create`, `--sync`, or any write with tegra30_debrick's `utils/flash.cfg`. That is the Nexus 7 layout, and it would overwrite the B&O partitions.

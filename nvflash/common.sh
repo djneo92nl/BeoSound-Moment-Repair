@@ -21,6 +21,12 @@ BNO_ID=19
 BNO_SECTORS=1536
 BNO_BYTES=$((BNO_SECTORS * 4096))   # 6 MiB
 
+# CAC (/cache, partition 14) is disposable: Android reformats it on its own if it's ever wrong.
+# Used only to test whether writes to this eMMC survive a reset, without touching anything that matters.
+CAC_ID=14
+CAC_SECTORS=261632
+CAC_BYTES=$((CAC_SECTORS * 4096))   # 1022 MiB
+
 die() { echo "ERROR: $*" >&2; exit 1; }
 need() { [ -e "$1" ] || die "missing: $1"; }
 
@@ -35,18 +41,22 @@ run_exploit() {
     apx_present || die "the tablet did not come back in APX after the payload"
 }
 
-# Reads $OUT/partitiontable.txt (nvflash --getpartitiontable output) and checks BNO is where we expect.
-check_table() {
+# Reads $OUT/partitiontable.txt (nvflash --getpartitiontable output) and checks that partition $1 is
+# named $2 with $3 sectors of 4096 bytes each.
+check_partition() {
     T="$OUT/partitiontable.txt"
     [ -s "$T" ] || die "no partition table yet: run 'moment-nvflash.sh table' first"
-    awk -v id="$BNO_ID" -v n="$BNO_SECTORS" '
+    awk -v id="$1" -v want="$2" -v n="$3" '
         /PartitionId=/ { split($0, a, "="); pid = a[2] + 0 }
         /^ *Name=/     { split($0, a, "="); name[pid] = a[2] }
         /NumSectors=/  { split($0, a, "="); num[pid] = a[2] + 0 }
         /BytesPerSector=/ { split($0, a, "="); bps[pid] = a[2] + 0 }
         END {
-            if (name[id] != "BNO") { print "partition " id " is \"" name[id] "\", not BNO"; exit 1 }
-            if (num[id] != n || bps[id] != 4096) { print "BNO is " num[id] " x " bps[id] " bytes, expected " n " x 4096"; exit 1 }
-            print "ok: partition " id " is BNO, " num[id] " x " bps[id] " bytes"
+            if (name[id] != want) { print "partition " id " is \"" name[id] "\", not " want; exit 1 }
+            if (num[id] != n || bps[id] != 4096) { print want " is " num[id] " x " bps[id] " bytes, expected " n " x 4096"; exit 1 }
+            print "ok: partition " id " is " want ", " num[id] " x " bps[id] " bytes"
         }' "$T" || die "the partition table does not match PROGRESS.md: stop and compare by hand"
 }
+
+check_table() { check_partition "$BNO_ID" BNO "$BNO_SECTORS"; }
+check_cac()   { check_partition "$CAC_ID" CAC "$CAC_SECTORS"; }
